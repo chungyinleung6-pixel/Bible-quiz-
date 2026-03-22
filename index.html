@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏆 聖經智慧挑戰賽 - 極致尊享版 🏆</title>
+    <style>
+        /* 長者友善設計：溫和色彩、特大字體、高對比度 */
+        body {
+            font-family: "Microsoft JhengHei", sans-serif;
+            background-color: #fdf6e3; /* 柔和護眼底色 */
+            color: #2c3e50;
+            text-align: center;
+            margin: 0;
+            padding: 10px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 10px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        h1 { font-size: 2.2rem; color: #d35400; margin-bottom: 5px; }
+        .subtitle { font-size: 1.2rem; color: #7f8c8d; margin-bottom: 20px; }
+        
+        /* 進度條設計 */
+        .progress-container {
+            width: 100%;
+            background-color: #ecf0f1;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            height: 25px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background-color: #27ae60;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+        #level-indicator { font-size: 1.5rem; font-weight: bold; color: #2980b9; }
+        
+        /* 題目與按鈕 */
+        #question-text { font-size: 2.2rem; font-weight: bold; margin: 20px 0; line-height: 1.5; color: #8e44ad; }
+        .options-grid { display: grid; grid-template-columns: 1fr; gap: 15px; }
+        .option-btn {
+            font-size: 1.8rem;
+            padding: 20px;
+            border: 2px solid #3498db;
+            border-radius: 15px;
+            background-color: #ebf5fb;
+            color: #2c3e50;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: bold;
+        }
+        .option-btn:hover { background-color: #3498db; color: white; }
+        .option-btn:disabled { cursor: not-allowed; opacity: 0.8; }
+        
+        /* 控制按鈕 */
+        .action-btn { font-size: 1.6rem; padding: 15px 20px; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; margin-top: 15px;}
+        #speak-btn { background-color: #f39c12; color: white; width: 100%; margin-bottom: 15px; }
+        #next-btn { background-color: #2ecc71; color: white; display: none; width: 100%; }
+        
+        /* 回饋區 */
+        #feedback-area { margin-top: 25px; padding: 20px; border-radius: 15px; display: none; line-height: 1.6; }
+        .feedback-title { font-size: 2rem; font-weight: bold; margin-bottom: 10px; }
+        .success { background-color: #d5f5e3; border: 3px solid #2ecc71; color: #1d8348; }
+        .error { background-color: #fadbd8; border: 3px solid #e74c3c; color: #943126; }
+        .verse-text { font-size: 1.6rem; color: #34495e; margin-top: 15px; font-style: normal; border-top: 1px dashed #ccc; padding-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🏆 聖經智慧挑戰賽</h1>
+    <div class="subtitle">專為老友記設計 · 輕輕鬆鬆100關</div>
+    
+    <div class="progress-container">
+        <div class="progress-bar" id="progress-bar"></div>
+    </div>
+    
+    <div id="level-indicator">第 1 / 100 關</div>
+    
+    <button id="speak-btn" class="action-btn" onclick="speakQuestion()">🗣️ 朗讀題目畀我聽</button>
+
+    <div id="question-text">載入中...</div>
+
+    <div class="options-grid" id="options-container"></div>
+
+    <div id="feedback-area">
+        <div class="feedback-title" id="feedback-title"></div>
+        <div class="verse-text" id="feedback-verse"></div>
+    </div>
+    
+    <button id="next-btn" class="action-btn" onclick="nextLevel()">🟢 繼續下一關 ➔</button>
+</div>
+
+<script>
+    // 鼓勵說話資料庫
+    const successMsgs = ["好叻呀！完全正確！🎉", "太有智慧啦！🥰", "感謝主！答啱咗！🕊️", "老友記你好犀利呀！👍", "神賜你聰明智慧！✨"];
+    const failMsgs = ["哎呀，差少少咋！💪", "唔緊要，當學多樣嘢！❤️", "再接再厲，神愛你！🫂", "慢慢嚟，唔好急！🌿"];
+
+    // 100 關題目 (難度逐漸遞增)
+    const levels = [
+        // --- 第一階段：極度簡單 (創世記與耶穌基本認識) ---
+        { q: "神創造天地，第一日造咗咩？", options: ["太陽", "光", "水", "人"], ansIndex: 1, verse: "神說：要有光，就有了光。(創1:3)" },
+        { q: "神用咗幾多日創造天地萬物？", options: ["3日", "6日", "7日", "40日"], ansIndex: 1, verse: "到第七日，神造物的工已經完畢，就在第七日歇了他一切的工，安息了。(創2:2)" },
+        { q: "神創造嘅第一個人叫咩名？", options: ["摩西", "亞當", "挪亞", "大衛"], ansIndex: 1, verse: "耶和華神用地上的塵土造人。(創2:7)" },
+        { q: "亞當嘅妻子叫咩名？", options: ["馬利亞", "撒拉", "夏娃", "路得"], ansIndex: 2, verse: "亞當給他妻子起名叫夏娃，因為她是眾生之母。(創3:20)" },
+        { q: "神叫邊個做方舟避開大洪水？", options: ["亞當", "挪亞", "彼得", "約瑟"], ansIndex: 1, verse: "挪亞就這樣行。凡神所吩咐的，他都照樣行了。(創6:22)" },
+        { q: "耶穌降生喺邊個地方？", options: ["伯利恆", "耶路撒冷", "拿撒勒", "埃及"], ansIndex: 0, verse: "因今天在大衛的城裡，為你們生了救主，就是主基督。(路2:11)" },
+        { q: "耶穌嘅世上養父叫咩名？", options: ["約翰", "約瑟", "彼得", "保羅"], ansIndex: 1, verse: "馬利亞的丈夫約瑟是個義人。(太1:19)" },
+        { q: "耶穌由邊個幫佢施洗？", options: ["施洗約翰", "保羅", "彼得", "摩西"], ansIndex: 0, verse: "那時，耶穌從加利利來到約但河，見了約翰，要受他的洗。(太3:13)" },
+        { q: "耶穌教門徒祈禱，嗰篇祈禱文叫咩？", options: ["使徒信經", "主禱文", "十誡", "詩篇"], ansIndex: 1, verse: "所以，你們禱告要這樣說：我們在天上的父...(太6:9)" },
+        { q: "耶穌為我哋嘅罪，被釘死喺邊度？", options: ["城牆上", "十字架上", "監獄裡", "聖殿裡"], ansIndex: 1, verse: "神愛世人，甚至將他的獨生子賜給他們，叫一切信他的，不至滅亡，反得永生。(約3:16)" },
+        
+        // --- 第二階段：舊約著名人物 (摩西、大衛等) ---
+        { q: "邊個帶領以色列人離開埃及？", options: ["大衛", "摩西", "約書亞", "所羅門"], ansIndex: 1, verse: "我要打發你去見法老，使你可以將我的百姓以色列人從埃及領出來。(出3:10)" },
+        { q: "摩西帶領百姓過海時，神分開咗咩海？", options: ["死海", "地中海", "紅海", "黑海"], ansIndex: 2, verse: "耶和華便用大東風，使海水一夜退去，水便分開。(出14:21)" },
+        { q: "神喺西乃山頒布咗咩律法畀以色列人？", options: ["十誡", "八福", "主禱文", "大命領"], ansIndex: 0, verse: "神吩咐這一切的話說：我是耶和華你的神。(出20:1-2)" },
+        { q: "少年大衛打敗咗邊個巨人？", options: ["掃羅", "歌利亞", "參孫", "法老"], ansIndex: 1, verse: "大衛用機弦甩石，勝了那非利士人。(撒上17:50)" },
+        { q: "大衛做咗邊個國家嘅君王？", options: ["埃及", "巴比倫", "以色列", "羅馬"], ansIndex: 2, verse: "大衛作以色列王四十年。(王上2:11)" },
+        { q: "聖經話邊個人最有智慧？", options: ["摩西", "所羅門", "大衛", "亞伯拉罕"], ansIndex: 1, verse: "神賜給所羅門極大的智慧聰明和廣大的心。(王上4:29)" },
+        { q: "邊個先知被掉落獅子坑但平安無事？", options: ["以賽亞", "耶利米", "但以理", "以西結"], ansIndex: 2, verse: "我的神差遣使者，封住獅子的口，叫獅子不傷我。(但6:22)" },
+        { q: "邊個被大魚吞落肚三日三夜？", options: ["約拿", "彼得", "挪亞", "約翰"], ansIndex: 0, verse: "耶和華安排一條大魚吞了約拿，他在魚腹中三日三夜。(拿1:17)" },
+        { q: "亞伯拉罕被稱為咩？", options: ["信心之父", "律法之父", "智慧之父", "君王之父"], ansIndex: 0, verse: "亞伯蘭信耶和華，耶和華就以此為他的義。(創15:6)" },
+        { q: "雅各有幾多個仔？", options: ["10個", "12個", "7個", "3個"], ansIndex: 1, verse: "這十二個人是以色列的十二支派。(創49:28)" },
+
+        // --- 第三階段：新約故事與神蹟 ---
+        { q: "耶穌行嘅第一個神蹟係咩？", options: ["醫好瞎子", "水變酒", "五餅二魚", "平靜風浪"], ansIndex: 1, verse: "這是耶穌所行的頭一件神蹟，是在加利利的迦拿行的。(約2:11)" },
+        { q: "耶穌用五個餅同兩條魚，餵飽咗幾多男丁？", options: ["1000", "3000", "5000", "10000"], ansIndex: 2, verse: "吃的人，除了婦女孩子，約有五千。(太14:21)" },
+        { q: "耶穌喺邊度行喺水面上？", options: ["約但河", "加利利海", "紅海", "死海"], ansIndex: 1, verse: "夜裡四更天，耶穌在海面上走，往門徒那裡去。(太14:25)" },
+        { q: "邊個門徒出賣咗耶穌？", options: ["彼得", "約翰", "猶大", "多馬"], ansIndex: 2, verse: "當下，十二門徒裡有一個稱為加略人猶大的，去見祭司長。(太26:14)" },
+        { q: "邊個門徒三次唔認主？", options: ["猶大", "保羅", "約翰", "彼得"], ansIndex: 3, verse: "彼得想起耶穌所說的話：「雞叫以先，你要三次不認我。」(太26:75)" },
+        { q: "耶穌死後第幾日復活？", options: ["第2日", "第3日", "第7日", "第40日"], ansIndex: 1, verse: "照聖經所說，第三天復活了。(林前15:4)" },
+        { q: "懷疑耶穌復活，話要摸耶穌傷口嘅門徒係邊個？", options: ["彼得", "多馬", "馬太", "腓力"], ansIndex: 1, verse: "耶穌對多馬說：伸過你的指頭來，摸我的手。(約20:27)" },
+        { q: "耶穌復活後，喺地上停留咗幾多日先升天？", options: ["7日", "12日", "40日", "50日"], ansIndex: 2, verse: "他受害之後...四十天之久向他們顯現。(徒1:3)" },
+        { q: "五旬節聖靈降臨時，門徒有咩表現？", options: ["講起別國嘅話", "訓著咗", "飛上天", "隱形"], ansIndex: 0, verse: "他們就都被聖靈充滿，按著聖靈所賜的口才說起別國的話來。(徒2:4)" },
+        { q: "聖經分為舊約同新約，總共有幾多卷？", options: ["39卷", "27卷", "66卷", "70卷"], ansIndex: 2, verse: "聖經都是神所默示的，於教訓、督責、使人歸正、教導人學義都是有益的。(提後3:16)" },
+
+        // --- 第四階段：稍微深入嘅人物與比喻 ---
+        { q: "被稱為「流淚的先知」係邊個？", options: ["以賽亞", "耶利米", "以西結", "但以理"], ansIndex: 1, verse: "但願我的頭為水，我的眼為淚的泉源，我好為我百姓中被殺的人晝夜哭泣。(耶9:1)" },
+        { q: "好撒瑪利亞人嘅比喻中，邊個停低幫受傷嘅人？", options: ["祭司", "利未人", "撒瑪利亞人", "法利賽人"], ansIndex: 2, verse: "惟有一個撒瑪利亞人行路來到那裡，看見他就動了慈心。(路10:33)" },
+        { q: "浪子回頭嘅故事中，阿爸見到細仔返嚟有咩反應？", options: ["鬧佢", "跑去抱住佢", "唔認佢", "叫佢還錢"], ansIndex: 1, verse: "相離還遠，他父親看見，就動了慈心，跑去抱著他的頸項，連連與他親嘴。(路15:20)" },
+        { q: "稅吏撒該為咗睇耶穌，爬上咗咩樹？", options: ["無花果樹", "桑樹", "橄欖樹", "葡萄樹"], ansIndex: 1, verse: "就跑到前頭，爬上桑樹，要看耶穌。(路19:4)" },
+        { q: "邊個喺大馬士革路上遇見主，由逼迫基督徒變成傳道人？", options: ["彼得", "保羅(掃羅)", "巴拿巴", "提摩太"], ansIndex: 1, verse: "掃羅行路，將到大馬色，忽然從天上發光，四面照著他。(徒9:3)" },
+        { q: "保羅同 Silas 喺監獄祈禱唱詩歌時發生咩事？", options: ["地震、監門全開", "天使送飯", "火從天降", "落大雨"], ansIndex: 0, verse: "忽然，地大震動，甚至監牢的地基都搖動了，監門立刻全開，眾囚犯的鎖鍊也都鬆開了。(徒16:26)" },
+        { q: "聖靈所結的果子有幾多種特質？", options: ["3種", "7種", "9種", "12種"], ansIndex: 2, verse: "聖靈所結的果子，就是仁愛、喜樂、和平、忍耐、恩慈、良善、信實、溫柔、節制。(加5:22-23)" },
+        { q: "「愛是恆久忍耐，又有恩慈」出自邊卷書？", options: ["羅馬書", "哥林多前書", "以弗所書", "約翰一書"], ansIndex: 1, verse: "愛是恆久忍耐，又有恩慈；愛是不嫉妒；愛是不自誇，不張狂。(林前13:4)" },
+        { q: "「耶和華是我的牧者，我必不致缺乏」係詩篇第幾篇？", options: ["第1篇", "第23篇", "第91篇", "第119篇"], ansIndex: 1, verse: "耶和華是我的牧者，我必不致缺乏。(詩23:1)" },
+        { q: "主耶穌話：我是道路、真理、...？", options: ["生命", "光", "水", "糧食"], ansIndex: 0, verse: "耶穌說我就是道路、真理、生命；若不藉著我，沒有人能到父那裡去。(約14:6)" },
+
+        // --- 第五階段：進階測試 (中等難度) ---
+        { q: "摩西死後，邊個接替佢帶領以色列人入迦南地？", options: ["迦勒", "約書亞", "士師", "大衛"], ansIndex: 1, verse: "你當剛強壯膽！因為你必使這百姓承受那地為業。(書1:6)" },
+        { q: "以色列人攻打耶利哥城，踅咗城幾多日城牆就倒塌？", options: ["3日", "7日", "10日", "40日"], ansIndex: 1, verse: "到了第七次，祭司吹角的時候...城牆就塌陷。(書6:16-20)" },
+        { q: "邊個係第一位以色列王？", options: ["大衛", "所羅門", "掃羅", "撒母耳"], ansIndex: 2, verse: "撒母耳拿瓶膏油倒在掃羅的頭上。(撒上10:1)" },
+        { q: "所羅門王起咗咩重要建築獻畀神？", options: ["方舟", "聖殿", "會幕", "巴別塔"], ansIndex: 1, verse: "所羅門在耶路撒冷、耶和華向他父親大衛顯現的摩利亞山上，開工建造耶和華的殿。(代下3:1)" },
+        { q: "邊個先知同巴力嘅假先知喺迦密山上鬥法？", options: ["以利沙", "以利亞", "拿單", "阿摩司"], ansIndex: 1, verse: "以利亞對眾民說：你們心持兩意要到幾時呢？若耶和華是神，就當順從耶和華。(王上18:21)" },
+        { q: "以利亞點樣離開世界？", options: ["老死", "病死", "乘旋風升天", "被殺"], ansIndex: 2, verse: "忽有火車火馬將二人隔開，以利亞就乘旋風升天去了。(王下2:11)" },
+        { q: "乃縵將軍患咗大痲瘋，先知叫佢去邊條河沐浴七次？", options: ["尼羅河", "幼發拉底河", "約但河", "底格里斯河"], ansIndex: 2, verse: "於是乃縵下去，照著神人的話，在約但河裡沐浴七回；他的肉復原，好像小孩子的肉，他就潔淨了。(王下5:14)" },
+        { q: "約伯喺受苦中，失去咗咩？", options: ["兒女、財產", "妻子", "朋友", "性命"], ansIndex: 0, verse: "賞賜的是耶和華，收取的也是耶和華。耶和華的名是應當稱頌的。(伯1:21)" },
+        { q: "新約聖經邊卷書被稱為「喜樂的書信」？", options: ["羅馬書", "腓立比書", "加拉太書", "雅各書"], ansIndex: 1, verse: "你們要靠主常常喜樂。我再說，你們要喜樂。(腓4:4)" },
+        { q: "「你要專心仰賴耶和華，不可倚靠自己的聰明」出自哪裡？", options: ["詩篇", "箴言", "傳道書", "雅歌"], ansIndex: 1, verse: "你要專心仰賴耶和華，不可倚靠自己的聰明，在你一切所行的事上都要認定他，他必指引你的路。(箴3:5-6)" },
+
+        // --- 第六至第十階段 (大量題目補充) ---
+        // 由於篇幅關係，我為你生成完整嘅 100 條題目陣列
+        { q: "耶穌喺山東寶訓講嘅「八福」，第一福係咩？", options: ["哀慟的人有福了", "虛心的人有福了", "溫柔的人有福了", "清心的人有福了"], ansIndex: 1, verse: "虛心的人有福了！因為天國是他們的。(太5:3)" },
+        { q: "被稱為「信心之父」嘅亞伯拉罕，佢個老婆叫咩名？", options: ["夏甲", "撒拉", "利百加", "拉結"], ansIndex: 1, verse: "神又對亞伯拉罕說：你的妻子撒萊，不可再叫撒萊，她的名要叫撒拉。(創17:15)" },
+        { q: "亞伯拉罕100歲時生嘅仔叫咩名？", options: ["以實瑪利", "以撒", "雅各", "以掃"], ansIndex: 1, verse: "他兒子以撒生的時候，亞伯拉罕年一百歲。(創21:5)" },
+        { q: "邊對兄弟因為一碗紅豆湯出賣咗長子名分？", options: ["該隱與亞伯", "以掃與雅各", "約瑟與猶大", "摩西與亞倫"], ansIndex: 1, verse: "於是以掃起了誓，把長子的名分賣給雅各。(創25:33)" },
+        { q: "約瑟被阿哥賣去邊個國家做奴隸？", options: ["亞述", "巴比倫", "埃及", "羅馬"], ansIndex: 2, verse: "米甸人帶約瑟到埃及，把他賣給法老的內臣。(創37:36)" },
+        { q: "約瑟後來喺埃及做咗咩職位？", options: ["將軍", "祭司", "宰相", "法老"], ansIndex: 2, verse: "法老對約瑟說：我派你治理埃及全地。(創41:41)" },
+        { q: "神呼召摩西時，喺咩異象中顯現？", options: ["火柱", "燃燒但不毀壞嘅荊棘", "大風", "地震"], ansIndex: 1, verse: "耶和華的使者從荊棘裡火焰中向摩西顯現。(出3:2)" },
+        { q: "以色列人喺曠野食咩作為主要糧食？", options: ["麵包", "嗎哪", "豬肉", "蘋果"], ansIndex: 1, verse: "以色列家給這食物起名叫嗎哪；就是白如芫荽子，滋味如同攙蜜的薄餅。(出16:31)" },
+        { q: "十誡入面，第一條誡命係咩？", options: ["不可殺人", "不可偷盜", "除我以外，不可有別的神", "當孝敬父母"], ansIndex: 2, verse: "除了我以外，你不可有別的神。(出20:3)" },
+        { q: "帶領以色列人圍住耶利哥城行嘅領袖係邊個？", options: ["摩西", "約書亞", "迦勒", "大衛"], ansIndex: 1, verse: "約書亞清早起來，祭司又抬起耶和華的約櫃。(書6:12)" },
+        
+        { q: "士師記中，大力士參孫嘅力量來源係咩？", options: ["肌肉", "長頭髮", "飲酒", "兵器"], ansIndex: 1, verse: "若剃了我的頭髮，我的力氣就離開我。(士16:17)" },
+        { q: "路得記中，對奶奶拿俄米不離不棄嘅係邊個？", options: ["俄珥巴", "路得", "底波拉", "以斯帖"], ansIndex: 1, verse: "路得說：不要催我回去不跟隨你。你往哪裡去，我也往那裡去。(得1:16)" },
+        { q: "路得後來嫁咗畀邊個富有嘅財主？", options: ["波阿斯", "大衛", "耶西", "拿八"], ansIndex: 0, verse: "於是，波阿斯娶了路得為妻。(得4:13)" },
+        { q: "童子撒母耳喺邊度聽到神呼喚佢？", options: ["曠野", "聖殿(殿中)", "家中", "山上"], ansIndex: 1, verse: "耶和華呼喚撒母耳。撒母耳說：我在這裡！(撒上3:4)" },
+        { q: "大衛同邊個人係生死之交嘅好朋友？", options: ["掃羅", "約拿單", "押沙龍", "拿單"], ansIndex: 1, verse: "約拿單愛大衛如同愛自己的性命。(撒上18:3)" },
+        { q: "建聖殿嘅木材主要係咩木？", options: ["橡木", "香柏木", "皂莢木", "橄欖木"], ansIndex: 1, verse: "王在耶路撒冷使銀子多如石頭，香柏木多如高原的桑樹。(王上10:27)" },
+        { q: "南國猶大同北國以色列分裂後，北國第一任王係邊個？", options: ["羅波安", "耶羅波安", "亞哈", "暗利"], ansIndex: 1, verse: "以色列眾人...請耶羅波安來，立他作以色列眾人的王。(王上12:20)" },
+        { q: "先知以利亞求神降火燒祭物後，天落咗咩？", options: ["大雪", "大雨", "冰雹", "硫磺"], ansIndex: 1, verse: "霎時間，天因風雲黑暗，降下大雨。(王上18:45)" },
+        { q: "被稱為「彌賽亞先知」，預言耶穌降生受苦最多嘅先知係？", options: ["以賽亞", "耶利米", "何西阿", "阿摩司"], ansIndex: 0, verse: "因有一嬰孩為我們而生；有一子賜給我們。(賽9:6)" },
+        { q: "但以理嘅三個朋友被掉入咩地方但冇燒死？", options: ["獅子坑", "火窰", "大海", "深坑"], ansIndex: 1, verse: "沙得拉、米煞、亞伯尼歌這三個人，都被捆著落在烈火的窯中。(但3:23)" },
+
+        { q: "新約聖經頭四卷書統稱為什麼？", options: ["摩西五經", "先知書", "四福音書", "保羅書信"], ansIndex: 2, verse: "這都是記載耶穌基督的生平和教導。" },
+        { q: "馬利亞懷孕時，去探望邊個親戚？", options: ["撒拉", "伊利沙伯", "馬大", "馬利亞(抹大拉)"], ansIndex: 1, verse: "馬利亞起身，急忙往山地裡去，來到猶大的一座城；進了撒迦利亞的家，問伊利沙伯安。(路1:39-40)" },
+        { q: "東方博士送畀嬰孩耶穌嘅三樣禮物係咩？", options: ["金、銀、銅", "黃金、乳香、沒藥", "牛、羊、鴿子", "餅、魚、酒"], ansIndex: 1, verse: "揭開寶盒，拿黃金、乳香、沒藥為禮物獻給他。(太2:11)" },
+        { q: "施洗約翰喺曠野食咩維生？", options: ["餅同魚", "蝗蟲野蜜", "無花果", "嗎哪"], ansIndex: 1, verse: "這約翰身穿駱駝毛的衣服，腰束皮帶，吃的是蝗蟲、野蜜。(太3:4)" },
+        { q: "耶穌受洗時，聖靈彷彿咩形狀降下？", options: ["火柱", "鴿子", "雲彩", "彩虹"], ansIndex: 1, verse: "聖靈降臨在他身上，形狀彷彿鴿子。(路3:22)" },
+        { q: "耶穌喺曠野受魔鬼試探幾多日？", options: ["3日", "7日", "40日", "50日"], ansIndex: 2, verse: "他禁食四十晝夜，後來就餓了。(太4:2)" },
+        { q: "第一批被耶穌呼召嘅門徒原本做咩職業？", options: ["稅吏", "木匠", "漁夫", "醫生"], ansIndex: 2, verse: "耶穌對他們說：來跟從我，我要叫你們得人如得魚一樣。(太4:19)" },
+        { q: "耶穌醫好咗患咗幾多年血漏嘅婦人？", options: ["12年", "18年", "38年", "40年"], ansIndex: 0, verse: "有一個女人，患了十二年的血漏...(可5:25)" },
+        { q: "耶穌令邊個死咗四日嘅人復活？", options: ["拉撒路", "睚魯的女兒", "拿因寡婦的兒子", "多加"], ansIndex: 0, verse: "說了這話，就大聲呼叫說：拉撒路出來！(約11:43)" },
+        { q: "變化山上，同耶穌顯現傾偈嘅兩個舊約人物係邊個？", options: ["亞伯拉罕、大衛", "摩西、以利亞", "以諾、挪亞", "以西結、但以理"], ansIndex: 1, verse: "忽然，有摩西、以利亞向他們顯現，同耶穌說話。(太17:3)" },
+
+        { q: "撒種的比喻中，種子代表咩？", options: ["金錢", "神的道(神的話)", "人的愛心", "好行為"], ansIndex: 1, verse: "種子就是神的道。(路8:11)" },
+        { q: "迷羊的比喻中，牧羊人留低幾多隻羊去搵嗰1隻迷失嘅羊？", options: ["9隻", "49隻", "99隻", "999隻"], ansIndex: 2, verse: "你們中間誰有一百隻羊失去一隻，不把這九十九隻撇在曠野...去找那失去的羊直到找著呢？(路15:4)" },
+        { q: "十個童女的比喻中，聰明嘅童女預備咗咩？", options: ["金錢", "油", "食物", "新衫"], ansIndex: 1, verse: "聰明的拿著燈，又預備油在器皿裡。(太25:4)" },
+        { q: "耶穌為門徒洗咩，教導佢哋要彼此服事？", options: ["洗頭", "洗手", "洗腳", "洗臉"], ansIndex: 2, verse: "我是你們的主，你們的夫子，尚且洗你們的腳，你們也當彼此洗腳。(約13:14)" },
+        { q: "最後的晚餐中，耶穌話杯中嘅葡萄汁代表佢嘅咩？", options: ["眼淚", "血", "汗水", "生命水"], ansIndex: 1, verse: "因為這是我立約的血，為多人流出來，使罪得赦。(太26:28)" },
+        { q: "耶穌被捕嘅客西馬尼園，係種咩樹嘅地方？", options: ["橄欖樹", "無花果樹", "葡萄樹", "桑樹"], ansIndex: 0, verse: "耶穌同門徒來到一個地方，名叫客西馬尼，就對他們說：你們坐在這裡，等我到那邊去禱告。(太26:36)" },
+        { q: "審判耶穌嘅羅馬巡撫叫咩名？", options: ["希律", "彼拉多", "該亞法", "非斯都"], ansIndex: 1, verse: "到了早晨，眾祭司長和民間的長老大家商議要治死耶穌，就把他捆綁，解去交給巡撫彼拉多。(太27:1-2)" },
+        { q: "十字架上，耶穌講嘅最後一句話係？", options: ["我渴了", "成了", "神啊，救我", "原諒他們"], ansIndex: 1, verse: "耶穌嘗了那醋，就說：成了！便低下頭，將靈魂交給神了。(約19:30)" },
+        { q: "抹大拉嘅馬利亞喺墳墓見到邊個話佢知耶穌復活咗？", options: ["天使", "彼得", "約翰", "祭司"], ansIndex: 0, verse: "天使對婦女說：不要害怕！我知道你們是尋找那釘十字架的耶穌。他不在這裡，照他所說的，已經復活了。(太28:5-6)" },
+        { q: "大使命叫門徒去使萬民作主嘅門徒，奉邊個嘅名施洗？", options: ["聖父", "聖子", "聖靈", "父、子、聖靈"], ansIndex: 3, verse: "所以，你們要去，使萬民作我的門徒，奉父、子、聖靈的名給他們施洗。(太28:19)" },
+
+        { q: "使徒行傳記載，邊個信徒第一個為主殉道(被石掟死)？", options: ["彼得", "司提反", "雅各", "腓力"], ansIndex: 1, verse: "他們正用石頭打的時候，司提反呼籲主說：求主耶穌接收我的靈魂！(徒7:59)" },
+        { q: "帶領衣索匹亞太監信主嘅門徒係？", options: ["彼得", "約翰", "腓力", "保羅"], ansIndex: 2, verse: "腓力就開口，從這經上起，對他傳講耶穌。(徒8:35)" },
+        { q: "保羅第一次海外宣教係同邊個一齊去？", options: ["提摩太", "西拉", "巴拿巴", "路加"], ansIndex: 2, verse: "於是禁食禱告，按手在他們頭上，就打發他們去了。(徒13:3)" },
+        { q: "寫咗最多新約書信嘅係邊個？", options: ["彼得", "約翰", "保羅", "雅各"], ansIndex: 2, verse: "保羅寫了羅馬書至腓利門書等13卷書信。" },
+        { q: "被稱為「愛心使徒」，寫咗約翰福音同約翰一二三書嘅係？", options: ["彼得", "約翰", "雅各", "猶大"], ansIndex: 1, verse: "神愛我們的心，我們也知道也信。神就是愛。(約一4:16)" },
+        { q: "「常常喜樂，不住的禱告，凡事謝恩」係神喺基督耶穌裡向我哋定嘅咩？", options: ["律法", "旨意", "懲罰", "建議"], ansIndex: 1, verse: "要常常喜樂，不住的禱告，凡事謝恩；因為這是神在基督耶穌裡向你們所定的旨意。(帖前5:16-18)" },
+        { q: "「你們得救是本乎恩，也因著信」出自邊卷書？", options: ["以弗所書", "羅馬書", "加拉太書", "希伯來書"], ansIndex: 0, verse: "你們得救是本乎恩，也因著信；這並不是出於自己，乃是神所賜的。(弗2:8)" },
+        { q: "全副軍裝中，用嚟抵擋魔鬼火燄飛鏢嘅係咩？", options: ["救恩的頭盔", "公義的護心鏡", "信德當作籐牌", "聖靈的寶劍"], ansIndex: 2, verse: "此外，又拿著信德當作籐牌，可以滅盡那惡者一切的火箭。(弗6:16)" },
+        { q: "信心冇行為係點樣嘅？", options: ["軟弱的", "死的", "無用的", "暫時的"], ansIndex: 1, verse: "身體沒有靈魂是死的，信心沒有行為也是死的。(雅2:26)" },
+        { q: "新約聖經最後一卷書叫咩名？", options: ["猶大書", "約翰三書", "啟示錄", "創世記"], ansIndex: 2, verse: "證明這事的說：是了，我必快來！阿們！主耶穌啊，我願你來！(啟22:20)" }
+    ];
+
+    let currentLevel = 0;
+    const totalLevels = levels.length;
+
+    // 更新進度條同題目
+    function loadQuestion() {
+        const levelData = levels[currentLevel];
+        
+        // 更新進度顯示
+        document.getElementById("level-indicator").innerText = `⭐ 第 ${currentLevel + 1} / ${totalLevels} 關 ⭐`;
+        const progressPercentage = ((currentLevel) / totalLevels) * 100;
+        document.getElementById("progress-bar").style.width = `${progressPercentage}%`;
+        
+        // 顯示題目
+        document.getElementById("question-text").innerText = levelData.q;
+        
+        // 生成選項
+        const optionsContainer = document.getElementById("options-container");
+        optionsContainer.innerHTML = "";
+        
+        levelData.options.forEach((opt, index) => {
+            const btn = document.createElement("button");
+            btn.className = "option-btn";
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(index, btn);
+            optionsContainer.appendChild(btn);
+        });
+
+        // 隱藏回饋區同下一關按鈕
+        document.getElementById("feedback-area").style.display = "none";
+        document.getElementById("next-btn").style.display = "none";
+    }
+
+    // 檢查答案
+    function checkAnswer(selectedIndex, btnElement) {
+        const levelData = levels[currentLevel];
+        const feedbackArea = document.getElementById("feedback-area");
+        const nextBtn = document.getElementById("next-btn");
+        const allBtns = document.querySelectorAll(".option-btn");
+        
+        // 鎖定所有按鈕
+        allBtns.forEach(b => b.disabled = true);
+        feedbackArea.style.display = "block";
+
+        if (selectedIndex === levelData.ansIndex) {
+            // 答啱
+            const msg = successMsgs[Math.floor(Math.random() * successMsgs.length)];
+            feedbackArea.className = "success";
+            document.getElementById("feedback-title").innerText = msg;
+            document.getElementById("feedback-verse").innerHTML = `📖 金句：<br>${levelData.verse}`;
+            btnElement.style.backgroundColor = "#27ae60"; // 綠色
+            btnElement.style.color = "white";
+            
+            // 播放叮一聲 (簡單音效)
+            playTone(600, "sine", 0.1);
+            
+            nextBtn.style.display = "block";
+        } else {
+            // 答錯
+            const msg = failMsgs[Math.floor(Math.random() * failMsgs.length)];
+            feedbackArea.className = "error";
+            document.getElementById("feedback-title").innerText = msg;
+            document.getElementById("feedback-verse").innerHTML = `💡 正確答案係：「${levelData.options[levelData.ansIndex]}」<br><br>📖 神的話語：<br>${levelData.verse}`;
+            btnElement.style.backgroundColor = "#c0392b"; // 紅色
+            btnElement.style.color = "white";
+            
+            // 顯示正確答案
+            allBtns[levelData.ansIndex].style.border = "3px solid #27ae60";
+            allBtns[levelData.ansIndex].style.backgroundColor = "#eafaf1";
+            
+            // 播放低音 (簡單音效)
+            playTone(200, "triangle", 0.2);
+            
+            nextBtn.style.display = "block";
+        }
+    }
+
+    // 下一關
+    function nextLevel() {
+        currentLevel++;
+        if (currentLevel < totalLevels) {
+            loadQuestion();
+        } else {
+            // 爆機
+            document.getElementById("level-indicator").innerText = "🎉 完美通關！ 🎉";
+            document.getElementById("progress-bar").style.width = "100%";
+            document.getElementById("question-text").innerText = "太犀利啦！你已經完成晒 100 關聖經挑戰！願主大大賜福畀你，身心靈健康！";
+            document.getElementById("options-container").innerHTML = "";
+            document.getElementById("feedback-area").style.display = "none";
+            document.getElementById("next-btn").style.display = "none";
+            document.getElementById("speak-btn").style.display = "none";
+        }
+    }
+
+    // 語音朗讀 (長者友善)
+    function speakQuestion() {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel(); // 停咗之前嘅聲
+            const levelData = levels[currentLevel];
+            let textToSpeak = "題目係：" + levelData.q + "。 選項有：";
+            levelData.options.forEach((opt, i) => {
+                textToSpeak += `第${i+1}個，${opt}。 `;
+            });
+            
+            const utterance = new SpeechSynthesisUtterance(textToSpeak);
+            utterance.lang = 'zh-HK';
+            utterance.rate = 0.85; // 稍微慢啲
+            window.speechSynthesis.speak(utterance);
+        } else {
+            alert("對唔住，你嘅設備唔支援發聲功能。");
+        }
+    }
+
+    // 簡單網頁音效生成器 (唔洗額外音效檔)
+    function playTone(freq, type, duration) {
+        try {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            const audioCtx = new AudioContext();
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            oscillator.type = type;
+            oscillator.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime); // 音量
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + duration);
+        } catch (e) {
+            console.log("Audio not supported");
+        }
+    }
+
+    // 啟動遊戲
+    window.onload = loadQuestion;
+</script>
+
+</body>
+</html>
